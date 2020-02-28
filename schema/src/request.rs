@@ -1,6 +1,6 @@
 //! Armistice request messages
 
-use crate::provision::ProvisionRequest;
+use crate::provision;
 use veriform::{
     field,
     field::{Header, WireType},
@@ -12,7 +12,7 @@ use veriform::{
 pub enum Request {
     /// Perform initial device provisioning
     // #[field(message, critical = true, tag = 0)]
-    Provision(ProvisionRequest),
+    Provision(provision::Request),
 }
 
 // TODO(tarcieri): custom derive support for `veriform::Message`
@@ -25,7 +25,7 @@ impl Message for Request {
                 tag: 0,
                 critical: true,
                 wire_type: WireType::Message,
-            } => Request::Provision(ProvisionRequest::decode(
+            } => Request::Provision(provision::Request::decode(
                 decoder.decode_message(&mut bytes)?,
             )?),
             Header { tag, wire_type, .. } => {
@@ -67,21 +67,20 @@ pub(crate) mod tests {
     use heapless::{consts::U128, Vec};
     use veriform::Message;
 
-    /// Create an example [`Request`]
+    /// Create an example `Request`
     pub(crate) fn example_message() -> Request {
-        Request::Provision(provision::tests::example_message())
+        Request::Provision(provision::tests::example_request())
     }
 
     #[test]
-    fn serialization_round_trip() {
+    fn encoding_round_trip() {
         let request = example_message();
+
         let mut buffer: Vec<u8, U128> = Vec::new();
         buffer.extend_from_slice(&[0u8; 128]).unwrap();
-
         request.encode(&mut buffer).unwrap();
         buffer.truncate(request.encoded_len());
 
-        let request_decoded = Request::decode(&buffer).unwrap();
-        assert_eq!(request, request_decoded);
+        assert_eq!(request, Request::decode(&buffer).unwrap());
     }
 }
